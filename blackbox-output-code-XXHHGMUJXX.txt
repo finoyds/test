@@ -1,0 +1,207 @@
+import { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import axios from 'axios';
+import { loadStripe } from '@stripe/stripe-js';
+
+const stripePromise = loadStripe('pk_test_tu_clave_publica_stripe');
+
+export default function CrearOrden() {
+  const [servicios, setServicios] = useState([]);
+  const [orden, setOrden] = useState({
+    cliente: '',
+    telefono: '',
+    marca: '',
+    modelo: '',
+    problema: '',
+    serviciosSeleccionados: [],
+    total: 0
+  });
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    cargarServicios();
+  }, []);
+
+  const cargarServicios = async () => {
+    try {
+      const res = await axios.get('http://localhost:5000/api/services/servicios');
+      setServicios(res.data);
+    } catch (error) {
+      console.error('Error cargando servicios:', error);
+    }
+  };
+
+  const calcularTotal = () => {
+    return orden.serviciosSeleccionados.reduce((total, servicio) => {
+      const srv = servicios.find(s => s.id === servicio.id);
+      return total + (srv ? srv.precio : 0);
+    }, 0);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const total = calcularTotal();
+      const res = await axios.post('http://localhost:5000/api/orders/ordenes', {
+        ...orden,
+        total
+      });
+
+      // Redirigir a chat
+      navigate(`/chat/${res.data.id}`);
+    } catch (error) {
+      alert('Error creando orden: ' + error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-12">
+          <h1 className="text-4xl font-bold text-gray-900 mb-4">
+            📱 Reparación de tu Móvil
+          </h1>
+          <p className="text-xl text-gray-600">Agenda tu reparación en minutos</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="bg-white shadow-2xl rounded-3xl p-12">
+          {/* Datos del cliente */}
+          <div className="grid md:grid-cols-2 gap-8 mb-8">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Nombre completo</label>
+              <input
+                type="text"
+                required
+                value={orden.cliente}
+                onChange={(e) => setOrden({...orden, cliente: e.target.value})}
+                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Teléfono</label>
+              <input
+                type="tel"
+                required
+                value={orden.telefono}
+                onChange={(e) => setOrden({...orden, telefono: e.target.value})}
+                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+
+          {/* Datos del dispositivo */}
+          <div className="grid md:grid-cols-2 gap-8 mb-8">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Marca</label>
+              <input
+                type="text"
+                list="marcas"
+                required
+                value={orden.marca}
+                onChange={(e) => setOrden({...orden, marca: e.target.value})}
+                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500"
+              />
+              <datalist id="marcas">
+                <option value="Samsung" />
+                <option value="iPhone" />
+                <option value="Xiaomi" />
+                <option value="Huawei" />
+                <option value="Motorola" />
+              </datalist>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Modelo</label>
+              <input
+                type="text"
+                required
+                value={orden.modelo}
+                onChange={(e) => setOrden({...orden, modelo: e.target.value})}
+                className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+
+          {/* Problema */}
+          <div className="mb-8">
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Describe el problema
+            </label>
+            <textarea
+              rows="4"
+              required
+              value={orden.problema}
+              onChange={(e) => setOrden({...orden, problema: e.target.value})}
+              className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 resize-vertical"
+              placeholder="Ej: La pantalla se apagó después de una caída, no enciende..."
+            />
+          </div>
+
+          {/* Selección de servicios */}
+          <div className="mb-12">
+            <h3 className="text-xl font-semibold text-gray-900 mb-6">Servicios requeridos</h3>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {servicios.map((servicio) => (
+                <div
+                  key={servicio.id}
+                  className={`p-6 rounded-2xl border-2 transition-all cursor-pointer hover:shadow-lg ${
+                    orden.serviciosSeleccionados.some(s => s.id === servicio.id)
+                      ? 'border-blue-500 bg-blue-50 shadow-lg'
+                      : 'border-gray-200 hover:border-blue-300'
+                  }`}
+                  onClick={() => {
+                    const seleccionados = orden.serviciosSeleccionados.filter(s => s.id !== servicio.id);
+                    if (!orden.serviciosSeleccionados.some(s => s.id === servicio.id)) {
+                      seleccionados.push(servicio);
+                    }
+                    setOrden({...orden, serviciosSeleccionados: seleccionados});
+                  }}
+                >
+                  <div className="flex items-start space-x-3">
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center mt-0.5 ${
+                      orden.serviciosSeleccionados.some(s => s.id === servicio.id)
+                        ? 'bg-blue-500 text-white'
+                        : 'border-2 border-gray-300'
+                    }`}>
+                      ✓
+                    </div>
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-gray-900">{servicio.nombre}</h4>
+                      <p className="text-sm text-gray-500">{servicio.tiempo}</p>
+                      <p className="text-2xl font-bold text-blue-600 mt-1">
+                        ${new Intl.NumberFormat('es-CO').format(servicio.precio)}
+                      </p>
+                      <span className="text-xs bg-gray-100 px-2 py-1 rounded-full">{servicio.categoria}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Resumen y botón */}
+          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 p-8 rounded-2xl mb-8">
+            <div className="flex justify-between items-center text-2xl font-bold">
+              <span>Total:</span>
+              <span className="text-blue-600">
+                ${new Intl.NumberFormat('es-CO').format(calcularTotal())}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading || calcularTotal() === 0}
+            className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-4 px-8 rounded-2xl text-xl font-semibold shadow-xl hover:from-blue-700 hover:to-indigo-700 transform hover:scale-105 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+          >
+            {loading ? 'Procesando...' : '🚀 Crear Orden y Chatear'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,14 @@
+import { useState, useEffect, useRef } from 'react';
+import { useParams } from 'react-router-dom';
+import io from 'socket.io-client';
+import axios from 'axios';
+
+const socket = io('http://localhost:5000');
+
+export default function Chat() {
+  const { orderId } = useParams();
+  const [mensajes, setMensajes] = useState([]);
+  const [mensaje, setMensaje] = useState('');
+  const [tecnicoOnline, setTecnicoOnline] = useState(false);
+  const mensajesEndRef = useRef(null);
+  const [loading, setLoading] = useState

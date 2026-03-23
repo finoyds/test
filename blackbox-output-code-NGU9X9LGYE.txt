@@ -1,0 +1,5 @@
+taller-moviles/
+├── backend/          # API Node.js + Express
+├── frontend/         # React + Tailwind
+├── database/         # SQL Schema
+└── docs/            # Documentación

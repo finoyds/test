@@ -1,0 +1,24 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Home from './pages/Home';
+import Servicios from './pages/Servicios';
+import CrearOrden from './pages/CrearOrden';
+import Chat from './pages/Chat';
+import PagoExitoso from './pages/PagoExitoso';
+
+function App() {
+  return (
+    <BrowserRouter>
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/servicios" element={<Servicios />} />
+          <Route path="/crear-orden" element={<CrearOrden />} />
+          <Route path="/chat/:orderId" element={<Chat />} />
+          <Route path="/pago-exitoso" element={<PagoExitoso />} />
+        </Routes>
+      </div>
+    </BrowserRouter>
+  );
+}
+
+export default App;
